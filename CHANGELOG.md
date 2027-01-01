@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A wall tablet can show the full overview board.** An administrator switches it on per tablet under
+  Settings → Wall tablets. The overview of that tablet then also carries the tiles for meals, shopping,
+  notes, pantry, housekeeping, waste and shifts, to look at only. Budget, health, amounts and private
+  entries stay off it. Off by default. `GET /api/v1/displays` returns `full_board` and `board_modules`,
+  `PATCH /api/v1/displays/{id}` accepts `full_board`.
+
 ## [2.104.0] - 2026-12-29
 
 ### Added

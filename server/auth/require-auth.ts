@@ -20,12 +20,13 @@ import { SESSION_MAX_AGE_MS, sessionCookieRefreshDue } from '../utils/session-li
 import { createLogger } from '../logger.js';
 import { accessScopeSql, activeAccountSql } from '../services/household-members.js';
 import {
-  DISPLAY_COOKIE, DISPLAY_SCOPES, authenticateDisplayDevice, displayCookieIdentity, displayCookieOptions,
+  DISPLAY_COOKIE, authenticateDisplayDevice, displayCookieIdentity, displayCookieOptions,
   displayMayRead, displayOfflineExpiresAt, displayTokenFromRequest,
   markDisplayCookieRefreshed, OFFLINE_EXPIRES_HEADER,
 } from '../services/display-accounts.js';
 import { parseScopes } from '../scopes.js';
-import { clientPermissions, resolveRequestModuleAccess } from '../authorize/index.ts';
+import { displayScopes } from '../display-scopes.js';
+import { clientPermissions, displayShowsFullBoard, resolveRequestModuleAccess } from '../authorize/index.ts';
 import { sendNotAuthenticated } from '../middleware/require-admin.js';
 import { isSplitGuestAccount, splitGuestMayReach } from '../split-guest-scope.js';
 import { accessOfToken, actAsConnection } from '../oauth/access.ts';
@@ -201,7 +202,9 @@ export function createRequireAuth({ sessionStore }: { sessionStore: BetterSQLite
     // was ein Display darf, ist eine Produktentscheidung und kein Feld, das ein
     // Administrator aufbohren kann. Alles Weitere erbt es damit unveraendert von
     // der Token-Maschinerie - das globale Scope-Gate, das Modul-Gate und die
-    // Sichtbarkeitsregel sehen ein Display wie ein gescoptes Token.
+    // Sichtbarkeitsregel sehen ein Display wie ein gescoptes Token. The one switch
+    // an administrator has (full board) picks between two fixed lists, read on
+    // every request, so switching it off counts from the next one.
     const displayToken = displayTokenFromRequest(req);
     if (displayToken) {
       const conn = db.get();
@@ -210,7 +213,7 @@ export function createRequireAuth({ sessionStore }: { sessionStore: BetterSQLite
         req.authMethod = 'display';
         req.authUserId = device.userId;
         req.authRole = 'member';
-        req.authScopes = [...DISPLAY_SCOPES];
+        req.authScopes = displayScopes(displayShowsFullBoard(conn, device.userId));
         req.displayDeviceId = device.deviceId;
         req.displayShowsScreensaver = device.showScreensaver === true;
         req.displayDeviceSettings = device.deviceSettings;

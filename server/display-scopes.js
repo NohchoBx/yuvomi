@@ -38,6 +38,9 @@
  * (`DISPLAY_WRITE_ROUTES`) statt eines Scopes - dieselbe Bauart wie
  * `DISPLAY_READ_PATHS` darunter, aus demselben Grund. Was dort fehlt, faellt
  * weg, und das ist die richtige Richtung fuer einen Irrtum.
+ *
+ * ONE SWITCH WIDENS IT, AND ONLY TO A SECOND FIXED LIST: `DISPLAY_BOARD_MODULES`
+ * below, for a display an administrator has given the full board.
  */
 export const DISPLAY_SCOPES = Object.freeze([
   'dashboard:read',
@@ -52,6 +55,29 @@ export const DISPLAY_SCOPES = Object.freeze([
   // Laden und bekam 403 (im Browser gemessen).
   'weather:read',
 ]);
+
+/**
+ * The modules a display reads in addition once an administrator has switched on
+ * "full board" for it: the remaining tiles of the overview, read only.
+ *
+ * STILL A FIXED LIST, not a free choice: the switch is on or off. What stays out
+ * belongs to a person or is about money, and a tablet hangs where anyone walks
+ * past: budget, health, documents and contacts. The amounts of the housekeeping
+ * tile are left out for the same reason (resolvePermissions()).
+ *
+ * READ ONLY: no write scope, so DISPLAY_WRITE_ROUTES stays the whole of what a
+ * display can change. Private rows stay private, a display is nobody's account.
+ */
+export const DISPLAY_BOARD_MODULES = Object.freeze([
+  'meals', 'shopping', 'notes', 'pantry', 'housekeeping', 'waste', 'schedule',
+]);
+
+/** The scope list of a display, with or without the full board. */
+export function displayScopes(fullBoard = false) {
+  return fullBoard === true
+    ? [...DISPLAY_SCOPES, ...DISPLAY_BOARD_MODULES.map((key) => `${key}:read`)]
+    : [...DISPLAY_SCOPES];
+}
 
 /**
  * Die beiden Schreibrouten, die ein gekoppeltes Display erreichen darf (#1209).

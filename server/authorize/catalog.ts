@@ -43,7 +43,7 @@ import { MODULE_KEYS, getModuleKeys } from '../scopes.js';
 // NUR die reinen Listen, NICHT den Dienst: der zieht server/db.js mit, und damit
 // legte jede Suite, die bloss Rechte aufloest, eine echte yuvomi.db im Repo an
 // (test:db-isolation nannte vier davon).
-import { DISPLAY_SCOPE_MODULES } from '../display-scopes.js';
+import { DISPLAY_BOARD_MODULES, DISPLAY_SCOPE_MODULES } from '../display-scopes.js';
 import { managesHousehold } from './manage.ts';
 import { withTx, type TxDatabase } from '../db/tx.ts';
 
@@ -413,6 +413,39 @@ function loadSubjectRows(database: Database, subjectType: string, subjectId: str
 }
 
 /**
+ * The `sync_config` key of the full-board switch of a display.
+ *
+ * A KEY AND NOT A COLUMN of `display_accounts`: the switch needs no migration, so
+ * an installation can go back to a version without it. That version ignores the
+ * key and shows the narrow board. The form `<key>:user:<id>` is the one of every
+ * value per account.
+ */
+function fullBoardKey(displayUserId: number): string {
+  return `display_full_board:user:${Number(displayUserId)}`;
+}
+
+/** Has an administrator given this display the full board? Off unless stored. */
+export function displayShowsFullBoard(database: Database, displayUserId: number | null | undefined): boolean {
+  if (displayUserId == null) return false;
+  const row = database.prepare('SELECT value FROM sync_config WHERE key = ?').get(fullBoardKey(displayUserId)) as
+    | { value?: unknown }
+    | undefined;
+  return row?.value === '1';
+}
+
+/** Switch the full board of a display on or off; off leaves no row behind. */
+export function setDisplayFullBoard(database: Database, displayUserId: number, on: boolean): void {
+  if (on) {
+    database.prepare(`
+      INSERT INTO sync_config (key, value) VALUES (?, '1')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(fullBoardKey(displayUserId));
+  } else {
+    database.prepare('DELETE FROM sync_config WHERE key = ?').run(fullBoardKey(displayUserId));
+  }
+}
+
+/**
  * Löst die effektiven Rechte eines konkreten Nutzers auf.
  * @param {import('better-sqlite3-multiple-ciphers').Database} database
  * @param {{ id: number, role: string, family_role?: string }} user
@@ -482,8 +515,15 @@ export function resolvePermissions(
   // `read` und nicht `write`: in diesem Schritt schaut ein Display nur zu. Die
   // beiden Aktionen kommen mit #1209, und dann aendert sich DISPLAY_SCOPES,
   // nicht diese Stelle.
+  //
+  // THE FULL BOARD (an administrator's switch per display) adds a second fixed
+  // list, read only. It is read here and not handed in, so that every caller gets
+  // the same answer: the gate, the client's tiles and othersCanRead().
   if (isDisplay) {
-    const allowed = new Set(DISPLAY_SCOPE_MODULES);
+    const fullBoard = displayShowsFullBoard(database, user?.id);
+    const allowed = new Set<string>(fullBoard ? [...DISPLAY_SCOPE_MODULES, ...DISPLAY_BOARD_MODULES] : DISPLAY_SCOPE_MODULES);
+    // Money hangs on no wall: the housekeeping tile comes without its amounts.
+    capabilities.housekeeping_view_amounts = 'none';
     for (const key of Object.keys(modules)) {
       modules[key] = allowed.has(key) ? 'read' : 'none';
     }

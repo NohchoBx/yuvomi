@@ -1,4 +1,5 @@
 import { t } from '/i18n.js';
+import { isNavModuleReadOnly } from '/permissions.ts';
 import { html, nothing } from 'lit-html';
 import { safeUrl } from '/utils/safe-url.ts';
 import { moduleIconHTML } from '/nav-icons.ts';
@@ -128,7 +129,9 @@ export function widgetEmpty(text: string, action: EmptyAction | null = null, wid
 // das VERB ("Hinzufuegen"), wo der Satz das Objekt schon nennt ("Noch keine
 // Abfallarten"): "Ersten Schnellzugriff anlegen" nahm am Telefon 240px und liess
 // dem Satz 80. Den Bezug fuer den Screenreader stellt `aria-describedby` her.
-export function emptyRouteAction(route: string, label: string): EmptyAction {
+// Who only reads the module (a member, a wall display) gets no way to add there.
+export function emptyRouteAction(route: string, label: string): EmptyAction | null {
+  if (isNavModuleReadOnly(route.split(/[/?]/)[1]!)) return null;
   return { label, attrs: { 'data-route': route } };
 }
 

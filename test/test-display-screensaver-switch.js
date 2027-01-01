@@ -14,7 +14,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { litDocument, markupOf } from './lit-markup.js';
 
+/** @type {any[]} */
 const toasts = [];
+/** @type {any[]} */
 const patches = [];
 let patchResult = () => Promise.resolve({ data: {} });
 
@@ -92,7 +94,7 @@ test('the real page wires the switch to the list', async () => {
 
 test('a change sends exactly that display\'s choice and confirms it', async () => {
   const list = makeList();
-  page.bindDisplayScreensaverSwitches(list, errorEl());
+  page.bindDisplaySwitches(list, errorEl());
   patches.length = 0;
   toasts.length = 0;
 
@@ -114,10 +116,28 @@ test('a change sends exactly that display\'s choice and confirms it', async () =
   assert.equal(patches.length, 0);
 });
 
+test('the full-board switch stands beside it, off by default, and sends only its own field', async () => {
+  const off = markupOf(page.renderDisplay({ id: 7, display_name: 'Kitchen', devices: [] }));
+  const input = off.match(/<input[^>]*id="display-full-board-7"[^>]*>/)?.[0];
+  assert.ok(input, 'one switch per display, with its own id');
+  assert.doesNotMatch(input, /\schecked\b/, 'off unless the server says otherwise');
+  assert.match(off, /id="display-full-board-hint-7"[^>]*>settings\.displayFullBoardHint</);
+  const on = markupOf(page.renderDisplay({ id: 7, display_name: 'Kitchen', full_board: true, devices: [] }));
+  assert.match(on.match(/<input[^>]*id="display-full-board-7"[^>]*>/)?.[0] ?? '', /\schecked\b/, 'on as reported');
+
+  const list = makeList();
+  page.bindDisplaySwitches(list, errorEl());
+  const patched = patches.length;
+  const toggle = { checked: true, disabled: false, dataset: { displayFullBoard: '7', name: 'Kitchen' } };
+  await fire(list, { target: { closest: (/** @type {string} */ selector) => (selector === '[data-display-full-board]' ? toggle : null) } });
+  assert.deepEqual(patches.slice(patched), [{ path: '/displays/7', body: { full_board: true } }]);
+  assert.deepEqual(toasts.slice(-1), [{ message: 'settings.displayFullBoardOn{"name":"Kitchen"}', type: 'success' }]);
+});
+
 test('the switch is locked while its request runs, and a new change clears an old error', async () => {
   const list = makeList();
   const error = { textContent: 'Display not found.', hidden: false };
-  page.bindDisplayScreensaverSwitches(list, error);
+  page.bindDisplaySwitches(list, error);
   let release;
   patchResult = () => new Promise((resolve) => { release = resolve; });
   try {
@@ -137,7 +157,7 @@ test('the switch is locked while its request runs, and a new change clears an ol
 test('a failed request puts the switch back and says why', async () => {
   const list = makeList();
   const error = errorEl();
-  page.bindDisplayScreensaverSwitches(list, error);
+  page.bindDisplaySwitches(list, error);
   toasts.length = 0;
   patchResult = () => Promise.reject(Object.assign(new Error('Something broke.'), { status: 500, data: { error: 'Something broke.' } }));
   try {
@@ -162,7 +182,7 @@ test('a display deleted elsewhere says so and reloads the list', async () => {
   const list = makeList();
   const error = errorEl();
   const gone = [];
-  page.bindDisplayScreensaverSwitches(list, error, { onGone: (err) => gone.push(err) });
+  page.bindDisplaySwitches(list, error, { onGone: (err) => gone.push(err) });
   patchResult = () => Promise.reject(goneAnswer('displays_display_not_found'));
   try {
     const toggle = makeToggle({ checked: true });
