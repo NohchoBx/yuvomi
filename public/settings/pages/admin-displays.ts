@@ -41,6 +41,7 @@ type Display = {
   devices?: DisplayDevice[] | null;
   device_settings?: Record<string, unknown> | null;
   show_screensaver?: boolean;
+  full_board?: boolean;
 };
 type ErrorBox = Pick<HTMLElement, 'textContent' | 'hidden'>;
 type EventList = { addEventListener(type: string, listener: (event: Event) => unknown): void };
@@ -222,6 +223,18 @@ export function renderDisplay(display: Display) {
       </ul>
       <div class="row-divided settings-group">
       ${settingSwitchRowTemplate({
+        label: t('settings.displayFullBoardLabel'),
+        checked: display.full_board === true,
+        icon: 'layout-dashboard',
+        description: t('settings.displayFullBoardHint'),
+        descriptionId: `display-full-board-hint-${display.id}`,
+        attrs: {
+          id: `display-full-board-${display.id}`,
+          'data-display-full-board': display.id,
+          'data-name': display.display_name,
+        },
+      })}
+      ${settingSwitchRowTemplate({
         label: t('settings.displayScreensaverLabel'),
         checked: display.show_screensaver === true,
         icon: 'image',
@@ -390,26 +403,34 @@ async function load(container: HTMLElement): Promise<void> {
  */
 const pairTickets = new Map();
 
+/** The switches of a display card: the attribute that names the display, the field it sends, its two confirmations. */
+const DISPLAY_SWITCHES = [
+  { attr: 'data-display-screensaver', key: 'displayScreensaver', field: 'show_screensaver', on: 'settings.displayScreensaverOn', off: 'settings.displayScreensaverOff' },
+  { attr: 'data-display-full-board', key: 'displayFullBoard', field: 'full_board', on: 'settings.displayFullBoardOn', off: 'settings.displayFullBoardOff' },
+] as const;
+
 /**
- * Der Schalter "Foto-Bildschirmschoner zeigen" je Display (#1766). Er wirkt
+ * Die Schalter je Display: "Foto-Bildschirmschoner zeigen" (#1766) und das
+ * vollstaendige Brett. Jeder wirkt
  * sofort wie jeder Schalter in den Einstellungen. Scheitert die Anfrage,
  * springt er zurueck - sonst zeigte die Liste einen Zustand, den der Server
  * nicht hat. Exported so test:display-screensaver-switch can drive the real
  * handler.
  */
-export function bindDisplayScreensaverSwitches(list: EventList, errorEl: ErrorBox | null, { onGone }: { onGone?: (err: unknown) => void } = {}) {
+export function bindDisplaySwitches(list: EventList, errorEl: ErrorBox | null, { onGone }: { onGone?: (err: unknown) => void } = {}) {
   list.addEventListener('change', async (event) => {
     const form = (event.target as Element).closest?.<HTMLFormElement>('[data-display-device-settings]');
     if (form) { syncNightOptions(form); return; }
-    const toggle = (event.target as Element).closest?.<HTMLInputElement>('[data-display-screensaver]');
+    const kind = DISPLAY_SWITCHES.find(({ attr }) => (event.target as Element).closest?.(`[${attr}]`));
+    const toggle = kind && (event.target as Element).closest<HTMLInputElement>(`[${kind.attr}]`);
     if (!toggle) return;
     clearError(errorEl);
     const on = toggle.checked;
     toggle.disabled = true;
     try {
-      await api.patch(`/displays/${toggle.dataset.displayScreensaver}`, { show_screensaver: on });
+      await api.patch(`/displays/${toggle.dataset[kind.key]}`, { [kind.field]: on });
       showToast(
-        t(on ? 'settings.displayScreensaverOn' : 'settings.displayScreensaverOff', { name: toggle.dataset.name }),
+        t(on ? kind.on : kind.off, { name: toggle.dataset.name }),
         'success',
       );
     } catch (err) {
@@ -470,7 +491,7 @@ function bindEvents(container: HTMLElement) {
   });
 
   installPopoverMenus(list);
-  bindDisplayScreensaverSwitches(list, errorEl, { onGone: reloadGone });
+  bindDisplaySwitches(list, errorEl, { onGone: reloadGone });
   bindDisplayDeviceSettings(list, { onGone: (err) => { showError(errorEl, errorSentence(err)); reloadGone(); } });
 
   list.addEventListener('click', async (event) => {

@@ -3567,7 +3567,7 @@ email linking together, exactly where GHSA-4jcg-7jvj-p4v9 showed what a per-path
 **The first browser path with scopes.** `requireAuth()` knew scopes only on the token path;
 interactive sessions carry `authScopes = null`. A paired display now carries the fixed list
 `dashboard:read`, `calendar:read`, `tasks:read`, `rewards:read`, `weather:read` (`DISPLAY_SCOPES`,
-not stored and not configurable - what a display may do is a product decision, not a field an admin
+not stored and not configurable beyond the one switch below - what a display may do is a product decision, not a field an admin
 can widen). Weather is on the list for the obvious reason a tablet ends up on a kitchen wall at all,
 and it carries no household data: a forecast for a location the household already set.
 The global gate in `server/index.js` therefore asks about the **scopes**, not the sign-in method:
@@ -3576,6 +3576,18 @@ half was ever the rule. Sessions are unaffected. The auth router, mounted ahead 
 a valid display credential at its own entry with 403, the same way it refuses a scoped token
 (GHSA-xcv5-6w6x-x5q2). The display branch runs **before** the session branch: the narrower
 credential wins, so a tablet somebody once signed in on does not quietly stay a full account.
+
+**The full board of a display.** An administrator can let one display show every tile of the overview
+(Settings → Wall tablets, `full_board` in `PATCH /api/v1/displays/{id}`, off by default). That adds a
+second fixed list to its scopes, read only: meals, shopping, notes, pantry, housekeeping, waste and
+schedule (`DISPLAY_BOARD_MODULES`, returned as `board_modules` by `GET /api/v1/displays`).
+`resolvePermissions()` and `requireAuth` both ask `displayShowsFullBoard()`, so the gates, the tiles and
+the visibility controls of the other members follow one answer, read on every request. Budget, health,
+documents and contacts stay closed, `housekeeping_view_amounts` is always `none` on a display, private
+rows stay private, and the two write routes below remain all a display can change. The tiles open their
+pages; the navigation of a display stays as it is. The switch is the `sync_config` key
+`display_full_board:user:<id>` and not a column, so it needs no migration and an older version simply
+ignores it. Wall mode is unchanged by it.
 
 **The screensaver on a display (#1766).** Beyond the scopes, a display may read the photo
 screensaver's two image routes, `GET /screensaver/photos` exactly and `GET /screensaver/photos/{id}`

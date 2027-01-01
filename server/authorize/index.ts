@@ -11,6 +11,7 @@ export {
   applyChildStartPermissions,
   CHILD_START_PERMISSIONS,
   CHILD_START_PREFERENCES,
+  displayShowsFullBoard,
   getSubjectPermissions,
   INVITE_PRESET_DEFAULT,
   INVITE_RESTRICTED_MODULES,
@@ -24,6 +25,7 @@ export {
   permissionCatalog,
   replaceSubjectPermissions,
   resolvePermissions,
+  setDisplayFullBoard,
   setExtensionPermissionCatalog,
   writeSubjectPermissions,
 } from './catalog.ts';

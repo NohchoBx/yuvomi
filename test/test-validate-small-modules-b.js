@@ -379,10 +379,11 @@ test('displays: kept - spaces only and 128 characters in UTF-16 units stay the h
   assert.equal(res.body.data.display_name, 'x'.repeat(120));
 });
 
-// anyOf names the branch that failed on the boolean, the other branch's
-// missing key, then itself.
+// anyOf names the branch that failed on the boolean, the other branches'
+// missing keys, then itself.
 const NOT_A_BOOLEAN = [
   { path: 'body/show_screensaver', rule: 'type' },
+  { path: 'body/full_board', rule: 'required' },
   { path: 'body/device_settings', rule: 'required' },
   { path: 'body', rule: 'anyOf' },
 ];
@@ -404,6 +405,7 @@ test('displays: PATCH takes a real boolean and complete device settings', async 
   assertRefused(await call('PATCH', `/displays/${id}`, { json: { show_screensaver: 'false' } }), NOT_A_BOOLEAN);
   assertRefused(await call('PATCH', `/displays/${id}`, { json: {} }), [
     { path: 'body/show_screensaver', rule: 'required' },
+    { path: 'body/full_board', rule: 'required' },
     { path: 'body/device_settings', rule: 'required' },
     { path: 'body', rule: 'anyOf' },
   ]);

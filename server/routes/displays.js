@@ -28,8 +28,8 @@ import { createLogger } from '../logger.js';
 import { requireAdmin } from '../middleware/require-admin.js';
 import { validateRequest } from '../api/validate-request.ts';
 import { householdMemberSql, memberOrderSql, memberPositionSql } from '../services/household-members.js';
-import { resolvePermissions } from '../authorize/index.ts';
-import { DISPLAY_AREA_MODULES } from '../display-scopes.js';
+import { displayShowsFullBoard, resolvePermissions, setDisplayFullBoard } from '../authorize/index.ts';
+import { DISPLAY_AREA_MODULES, DISPLAY_BOARD_MODULES } from '../display-scopes.js';
 import { isEnrolled } from '../services/rewards.js';
 import { CURRENT_ONBOARDING_VERSION, LEGACY_SESSION_COOKIE, SESSION_COOKIE } from '../auth.js';
 import {
@@ -262,12 +262,14 @@ router.get('/', validateRequest(), (_req, res) => {
   const data = rows.map((row) => ({
     ...row,
     show_screensaver: row.show_screensaver === 1,
+    full_board: displayShowsFullBoard(database, row.id),
     device_settings: parseDisplayDeviceSettings(row.device_settings),
     devices: listDisplayDevices(database, row.id),
   }));
   // `area_modules` steht NEBEN der Liste, nicht in jedem Eintrag: es ist eine
   // Tatsache ueber Displays, nicht ueber dieses eine (#1808).
-  return res.json({ data, area_modules: DISPLAY_AREA_MODULES });
+  // `board_modules`: what the full board adds to them.
+  return res.json({ data, area_modules: DISPLAY_AREA_MODULES, board_modules: DISPLAY_BOARD_MODULES });
 });
 
 /**
@@ -312,12 +314,12 @@ router.post('/', validateRequest(), (req, res) => {
       .run(userId, req.authUserId || null);
   });
 
-  return res.status(201).json({ data: { id: userId, display_name: displayName, show_screensaver: false, device_settings: null, devices: [] } });
+  return res.status(201).json({ data: { id: userId, display_name: displayName, show_screensaver: false, full_board: false, device_settings: null, devices: [] } });
 });
 
 /**
  * Central display options (#1766, #2436).
- * Body: { show_screensaver?: boolean, device_settings?: { night_from, night_until, idle_seconds, show_clock, cover_photo, night_only? } }
+ * Body: { show_screensaver?: boolean, full_board?: boolean, device_settings?: { night_from, night_until, idle_seconds, show_clock, cover_photo, night_only? } }
  *
  * DIE WAHL TRIFFT EIN ADMINISTRATOR, NICHT DAS TABLETT. Ein Display aendert
  * keine Einstellungen; diese Route liegt hinter `requireAdmin` wie alles hier,
@@ -331,16 +333,18 @@ router.patch('/:id', validateRequest(), (req, res) => {
   // number is not finite (400 nines), Number.isInteger does not.
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid id.', code: 400 });
-  // The schema (#2810) requires show_screensaver or device_settings and types
-  // show_screensaver as a boolean: one of the two is always here, and the
-  // boolean is a real one. Equal night hours (a rule across two fields) stay
+  // The schema (#2810) requires show_screensaver, full_board or device_settings
+  // and types the two switches as booleans: one of the three is always here, and
+  // the booleans are real ones. Equal night hours (a rule across two fields) stay
   // normalizeDisplayDeviceSettings()'s `Invalid device_settings.`.
   const body = req.body || {};
   const hasScreensaver = Object.hasOwn(body, 'show_screensaver');
   const hasSettings = Object.hasOwn(body, 'device_settings');
   const settings = hasSettings ? normalizeDisplayDeviceSettings(body.device_settings) : null;
   if (hasSettings && !settings) return res.status(400).json({ error: 'Invalid device_settings.', code: 400 });
-  const fields = []; const values = []; const data = { id };
+  /** @type {string[]} */ const fields = [];
+  /** @type {unknown[]} */ const values = [];
+  /** @type {Record<string, unknown>} */ const data = { id };
   if (hasScreensaver) {
     fields.push('show_screensaver = ?'); values.push(body.show_screensaver ? 1 : 0);
     data.show_screensaver = body.show_screensaver;
@@ -348,8 +352,17 @@ router.patch('/:id', validateRequest(), (req, res) => {
   if (hasSettings) {
     fields.push('device_settings = ?'); values.push(JSON.stringify(settings)); data.device_settings = settings;
   }
-  const result = db.get().prepare(`UPDATE display_accounts SET ${fields.join(', ')} WHERE user_id = ?`).run(...values, id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Display not found.', code: 404, reason: 'displays_display_not_found' });
+  const hasFullBoard = Object.hasOwn(body, 'full_board');
+  if (hasFullBoard) data.full_board = body.full_board;
+  const database = db.get();
+  let found = false;
+  withTx(database, () => {
+    found = Boolean(database.prepare('SELECT 1 FROM display_accounts WHERE user_id = ?').get(id));
+    if (!found) return;
+    if (fields.length) database.prepare(`UPDATE display_accounts SET ${fields.join(', ')} WHERE user_id = ?`).run(...values, id);
+    if (hasFullBoard) setDisplayFullBoard(database, id, body.full_board);
+  });
+  if (!found) return res.status(404).json({ error: 'Display not found.', code: 404, reason: 'displays_display_not_found' });
   return res.json({ data });
 });
 
@@ -360,7 +373,11 @@ router.delete('/:id', validateRequest(), (req, res) => {
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid id.', code: 400 });
   const row = db.get().prepare('SELECT 1 FROM display_accounts WHERE user_id = ?').get(id);
   if (!row) return res.status(404).json({ error: 'Display not found.', code: 404, reason: 'displays_display_not_found' });
-  db.get().prepare('DELETE FROM users WHERE id = ?').run(id);
+  withTx(db.get(), () => {
+    // `sync_config` hangs on no foreign key.
+    setDisplayFullBoard(db.get(), id, false);
+    db.get().prepare('DELETE FROM users WHERE id = ?').run(id);
+  });
   return res.json({ data: { id, deleted: true } });
 });
 
