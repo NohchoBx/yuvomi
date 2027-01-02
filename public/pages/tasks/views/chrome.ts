@@ -45,6 +45,7 @@ export function syncViewChrome(container: HTMLElement) {
   const mode = state.viewMode;
   const isList = mode === 'list';
   const isHistory = mode === 'history';
+  const unfiltered = isHistory || mode === 'board';
 
   syncViewToggle(container);
 
@@ -94,12 +95,12 @@ export function syncViewChrome(container: HTMLElement) {
   // gibt weder ein totes Ziel fuer den Finger noch eines fuer die Tastatur
   // oder den Screenreader (`visibility` nimmt ihn aus beiden).
   const search = container.querySelector<HTMLElement>('.tasks-toolbar__search');
-  if (search) search.hidden = isHistory;
+  if (search) search.hidden = unfiltered;
   const filterBtn = container.querySelector<HTMLButtonElement>('#tasks-filter-btn');
   if (filterBtn) {
     filterBtn.hidden = false;
     filterBtn.disabled = false;
-    filterBtn.classList.toggle('is-vacant', isHistory);
+    filterBtn.classList.toggle('is-vacant', unfiltered);
   }
   syncFilterMenu(container);
   syncDueTodayChip(container);
@@ -112,6 +113,7 @@ export function syncViewChrome(container: HTMLElement) {
   const menu = container.querySelector('#tasks-tools-menu');
   syncPopoverMenuItem(menu, 'view-history', isHistory);
   syncPopoverMenuItem(menu, 'view-routines', mode === 'routines');
+  syncPopoverMenuItem(menu, 'view-board', mode === 'board');
   syncPopoverMenuItem(menu, 'view-list', mode === 'list');
   syncPopoverMenuItem(menu, 'view-kanban', mode === 'kanban');
   syncPopoverMenuItem(menu, 'bulk-select', state.bulkSelectMode);
@@ -244,6 +246,9 @@ export function wireToolbar(container: HTMLElement) {
         break;
       case 'view-routines':
         setViewMode(container, 'routines');
+        break;
+      case 'view-board':
+        setViewMode(container, 'board');
         break;
       case 'view-list':
         setViewMode(container, 'list');

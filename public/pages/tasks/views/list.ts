@@ -19,6 +19,7 @@ import { renderSwipeRow, renderTaskCard, taskResetButton, wireTaskSearchReset } 
 import { mdRowIds, syncPaneAfterRender } from '../pane-sync.ts';
 import { renderKanban } from './kanban.ts';
 import { renderRoutineGroups } from './routines.ts';
+import { renderBoard } from './board.ts';
 import { loadHistory } from './history.ts';
 import { wireTaskReorder, refreshTaskHandleLabels } from '../reorder.ts';
 import { updateBulkActionsBar } from '../bulk.ts';
@@ -162,6 +163,8 @@ export function renderTaskList(container: HTMLElement, { paneQuiet = false, quie
     // es Liste + Detail einhaengt (der Deep-Link braucht die Zeilen).
     return loadHistory(container, { afterWrite: true, quiet: paneQuiet, quietDraw });
   }
+  // The board asks for its own rows, like the history.
+  if (state.viewMode === 'board') return renderBoard(container);
   // VOR der Kanban-Weiche: nach einem Ladefehler ist `state.tasks` ebenfalls
   // leer, und beide Ansichten haengen an demselben `#task-list`. Nur die
   // Reihenfolge trennt hier „nichts angelegt" von „nicht geladen".

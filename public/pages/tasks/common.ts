@@ -99,5 +99,5 @@ export function canReorderTasks(groupMode: string) {
 
 /** Nimmt die Ansicht die volle Content-Spalte ein? */
 export function isKanbanMode() {
-  return state.viewMode === 'kanban';
+  return state.viewMode === 'kanban' || state.viewMode === 'board';
 }

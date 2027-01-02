@@ -54,3 +54,36 @@ export function routineMovesOn(rule: string): boolean {
   if (freq === 'DAILY') return days > 0 || interval <= 7;
   return freq === 'WEEKLY' && interval === 1;
 }
+
+/** A checklist's time of day, read from the time a routine is due. */
+export type RoutineMoment = 'morning' | 'evening' | 'day';
+
+/** Before this hour it is morning on the board, from it on evening. */
+export const EVENING_FROM_HOUR = 14;
+
+/** The due time a new checklist gets; an existing time that says the same moment is kept. */
+export const MOMENT_TIMES: Record<RoutineMoment, string | null> = { morning: '09:00', evening: '19:00', day: null };
+
+export function routineMoment(dueTime: string | null | undefined): RoutineMoment {
+  if (!dueTime) return 'day';
+  return Number.parseInt(dueTime, 10) < EVENING_FROM_HOUR ? 'morning' : 'evening';
+}
+
+/**
+ * The weekdays (0 = Monday) of a rule that is nothing but weekdays, so the board's
+ * form can show and save it without losing anything. Null for every other rule.
+ */
+export function routineWeekdays(rule: string | null | undefined): number[] | null {
+  if (!rule) return null;
+  const keys = String(rule).replace(/^RRULE:/i, '').split(';').filter(Boolean).map((segment) => segment.split('=')[0]!.toUpperCase());
+  if (keys.some((key) => !['FREQ', 'INTERVAL', 'BYDAY'].includes(key))) return null;
+  const { freq, interval, days, weekdays } = parts(rule);
+  if (interval !== 1 || days !== weekdays.length) return null;
+  if (freq === 'DAILY') return days ? weekdays : [0, 1, 2, 3, 4, 5, 6];
+  return freq === 'WEEKLY' && days ? weekdays : null;
+}
+
+export function weekdaysRule(weekdays: number[]): string {
+  const days = WEEKDAYS.filter((_, i) => weekdays.includes(i));
+  return days.length === 7 ? 'FREQ=DAILY' : `FREQ=WEEKLY;BYDAY=${days.join(',')}`;
+}

@@ -395,6 +395,32 @@ export const tasksSchemas = {
       name: { type: 'string', description: 'The new tag, one tag even with a comma in it. Empty after trimming answers 400.' },
     },
   },
+  TaskChecklistInput: {
+    type: 'object',
+    required: ['title', 'moment', 'weekdays', 'steps', 'user_ids'],
+    properties: {
+      task_ids: { type: 'array', maxItems: 50, items: { type: 'integer', minimum: 1 }, description: 'The open turns to change, as `routines[].task_ids` names them. Absent or empty: a new routine.' },
+      user_ids: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'integer', minimum: 1 }, description: 'Household members; each gets a routine of their own. The routine of somebody left out is deleted.' },
+      title: { type: 'string', minLength: 1, maxLength: 200 },
+      moment: { type: 'string', enum: ['morning', 'evening', 'day'] },
+      weekdays: { type: 'array', minItems: 1, maxItems: 7, items: { type: 'integer', minimum: 0, maximum: 6 }, description: '0 is Monday.' },
+      bonus: { type: 'integer', minimum: 0, maximum: TASK_MAX_POINTS, description: 'Points for the finished list. Default 0.' },
+      steps: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 50,
+        items: {
+          type: 'object',
+          required: ['title'],
+          properties: {
+            title: { type: 'string', minLength: 1, maxLength: 200 },
+            points: { type: 'integer', minimum: 0, maximum: TASK_MAX_POINTS },
+            was: { type: ['string', 'null'], description: 'The title this step had before; without it the step is new.' },
+          },
+        },
+      },
+    },
+  },
   TaskTemplateCreateInput: {
     type: 'object',
     required: ['task_id', 'name'],

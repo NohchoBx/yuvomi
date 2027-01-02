@@ -17,6 +17,7 @@ import { registerTaskReadRoutes, registerTaskCreateRoute, registerTaskUpdateRout
 import { registerDocumentRoutes } from './documents.ts';
 import { registerCommentRoutes } from './comments.ts';
 import { registerTemplateRoutes } from './templates.ts';
+import { registerChecklistRoutes } from './checklists.ts';
 
 const router = express.Router();
 
@@ -31,6 +32,8 @@ registerReorderRoutes(router);
 registerCategoryEditRoutes(router);
 // Static /templates paths, so ahead of GET /:id.
 registerTemplateRoutes(router);
+// Static /checklists, ahead of GET /:id for the same reason.
+registerChecklistRoutes(router);
 registerTaskReadRoutes(router);
 registerTaskCreateRoute(router);
 registerTaskUpdateRoute(router);
