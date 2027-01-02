@@ -109,6 +109,7 @@ export function toolsMenuItems() {
       { action: 'view-kanban', label: t('tasks.kanbanView'), icon: 'columns', checked: state.viewMode === 'kanban', attrs: { 'data-view-choice': 'kanban' } },
       { action: 'view-history', label: t('tasks.historyView'), icon: 'history', checked: state.viewMode === 'history', attrs: { 'data-view-choice': 'history' } },
       { action: 'view-routines', label: t('tasks.routinesView'), icon: 'rotate-cw', checked: state.viewMode === 'routines', attrs: { 'data-view-choice': 'routines' } },
+      { action: 'view-board', label: t('tasks.boardView'), icon: 'list-checks', checked: state.viewMode === 'board', attrs: { 'data-view-choice': 'board' } },
     ],
   }, { separator: true }];
   // DER FILTER IM MENUE, NUR IN EINEM MODUL UNTER 390px (#2425; tasks.css blendet
@@ -373,7 +374,7 @@ export function syncFilterSheet(panel: HTMLElement | null) {
  * schon. Er baut nichts mehr, er gleicht ab.
  */
 export function renderFilters(container: HTMLElement, { chip = true }: { chip?: boolean } = {}) {
-  syncFilterButton(container?.querySelector?.<HTMLElement>('#tasks-filter-btn') as HTMLElement | null, state.viewMode === 'history' ? 0 : activeFilterCount());
+  syncFilterButton(container?.querySelector?.<HTMLElement>('#tasks-filter-btn') as HTMLElement | null, state.viewMode === 'history' || state.viewMode === 'board' ? 0 : activeFilterCount());
   syncFilterMenu(container);
   if (chip) syncDueTodayChip(container);
   if (state.filterSheet && !state.filterSheet.isConnected) state.filterSheet = null;
@@ -387,7 +388,7 @@ export function renderFilters(container: HTMLElement, { chip = true }: { chip?: 
 export function syncDueTodayChip(container: HTMLElement) {
   const row = container?.querySelector?.<HTMLElement>('#tasks-due-row');
   if (!row) return;
-  const shown = state.dueToday && state.viewMode !== 'history';
+  const shown = state.dueToday && state.viewMode !== 'history' && state.viewMode !== 'board';
   row.hidden = !shown;
   const label = t('tasks.filterDueToday');
   draw(row, shown ? html`<button type="button" class="filter-chip filter-chip--sm filter-chip--active" data-clear-due-today
@@ -426,7 +427,8 @@ export function syncFilterMenu(container: HTMLElement) {
   const toolbar = container?.querySelector?.('.tasks-toolbar');
   const trigger = toolbar?.querySelector('.page-tools-btn');
   if (!trigger) return;
-  const isHistory = state.viewMode === 'history';
+  // The history and the board have no filter.
+  const isHistory = state.viewMode === 'history' || state.viewMode === 'board';
   const count = isHistory ? 0 : activeFilterCount();
   const active = count ? t('common.filtersActive', { count }) : '';
 

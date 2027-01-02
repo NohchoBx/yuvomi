@@ -74,6 +74,10 @@ const TOP_LEVEL_ONLY = ' Only a top-level task is found here: a subtask answers 
 /** Task templates (#1278). */
 function templatePaths() {
   return {
+    '/api/v1/tasks/checklists': {
+      get: op({ summary: 'Get the routine board of today', tag: 'Tasks', responses: answers(200, 'The board of today'), description: 'Returns `{ data: { today, members, lists, routines } }`. `lists` are the assigned routines that are on today (`due_date` reached) or were finished today: `{ id, title, done, moment, bonus, user_ids, steps }`, `steps` being the sub-steps `{ id, title, points, done }`. `moment` is read from the due time: `morning` before 14:00, `evening` from then on, `day` without a time. `members` are the people assigned to any routine. `routines` are the definitions the caller may change with POST, equal ones of several people as one entry; empty for a paired display. A step and the routine itself are ticked with `PATCH /tasks/{id}/status`.' }),
+      post: op({ summary: 'Save a routine with steps for several people', tag: 'Tasks', stateChanging: true, requestBody: jsonBody('#/components/schemas/TaskChecklistInput'), responses: answers(200, 'Saved', { 400: BAD_REQUEST, 403: LOCKED, 404: NO_TASK, 409: apiError('One of `task_ids` is no longer an open routine the form can hold.') }), description: 'Creates or changes, in one transaction, one routine per person with the same steps. A new one is open to the household and locked. Changing one keeps what is ticked today; points already earned stay.' }),
+    },
     '/api/v1/tasks/templates': {
       get: op({ summary: 'List task templates', tag: 'Tasks', description: 'Task templates the caller can see, by name: those of the household (`visibility: "all"`) and the caller\'s own private ones. Each is `{ id, name, title, steps, visibility, created_by }`, `steps` being the sub-step titles in order.' }),
       post: op({ summary: 'Save a task as a template', tag: 'Tasks', stateChanging: true, requestBody: jsonBody('#/components/schemas/TaskTemplateCreateInput'), responses: answers(201, 'Template created', { 400: BAD_REQUEST, 404: NO_TASK }), description: 'Copies the title of a top-level task and the titles of its sub-steps the caller can see; nothing else (no description, category, dates, assignee, points or status), and no link back. The template is `private` unless the task and every copied sub-step are open to the whole household. At most 100 sub-steps, titles and name at most 200 characters.' }),
@@ -330,6 +334,7 @@ const CASE_REASONS = {
   },
   '/api/v1/tasks/sync-targets': { get: '`cross_module_access` (403, the list is only for callers who may write tasks - for API tokens a `tasks:write` scope)' },
   '/api/v1/tasks/categories': { post: CAT_EXISTS },
+  '/api/v1/tasks/checklists': { post: `${TASK_GONE}, \`tasks_checklist_changed\` (409, one of the turns was ticked off, archived or changed meanwhile)` },
   '/api/v1/tasks/templates': { post: `${TASK_GONE}, \`task_template_too_large\` (400, more than 100 sub-steps or a title over 200 characters)` },
   '/api/v1/tasks/templates/{id}': { put: TEMPLATE_GONE, delete: TEMPLATE_GONE },
   '/api/v1/tasks/templates/{id}/tasks': { post: TEMPLATE_GONE },

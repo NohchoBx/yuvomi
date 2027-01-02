@@ -96,6 +96,11 @@ export async function loadTasks(container: HTMLElement | null, renderOpts: { pan
  * saved, or after one was, is older than that order: the next move would send the old one back.
  */
 export async function refreshTaskList(container: HTMLElement, interrupted: () => boolean): Promise<boolean> {
+  if (state.viewMode === 'board') {
+    let drawn = false;
+    await keepPlace(container, async () => { drawn = await taskHooks.renderTaskList!(container) === true; });
+    return drawn;
+  }
   const query = taskQuery();
   const { orderEpoch } = taskState;
   const { data, fromCache } = await api.getWithSource(`/tasks${query}`);

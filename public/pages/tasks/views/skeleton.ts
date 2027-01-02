@@ -16,8 +16,9 @@ import { activeFilterCount, toolsMenuItems } from './filters.ts';
 /** Das Skelett der Seite vor dem ersten Laden (render): Kopf, Liste mit Platzhaltern, Detailspalte, FAB. */
 export function pageSkeleton({ isKanban, isHistory }: { isKanban: boolean; isHistory: boolean }) {
   const isRoutines = state.viewMode === 'routines';
+  const isBoard = state.viewMode === 'board';
   return html`
-    <div class="tasks-page app-page app-page--full${state.viewMode !== 'kanban' ? ' app-page--list-detail' : ''}" data-composition="full">
+    <div class="tasks-page app-page app-page--full${state.viewMode !== 'kanban' && !isBoard ? ' app-page--list-detail' : ''}" data-composition="full">
       <div class="page-toolbar page-toolbar--wrap page-toolbar--title-tools tasks-toolbar">
         <h1 class="page-toolbar__title">${t('tasks.title')}</h1>
         ${foreign(renderPageSearch({
@@ -48,8 +49,8 @@ export function pageSkeleton({ isKanban, isHistory }: { isKanban: boolean; isHis
                 entfaellt (Kopfregel mobil 1a). Unter 390px passen nur noch
                 zwei Knoepfe, der Filter steht dort ebenfalls im Menue (#2425). */ nothing}
           <div class="segmented segmented--icons tasks-view-toggle" id="view-toggle" role="group" aria-label="${t('tasks.viewToggleLabel')}">
-            <button type="button" class="segmented__item${isKanban || isHistory || isRoutines ? '' : ' is-active'}" data-view="list"
-                    title="${t('tasks.listView')}" aria-label="${t('tasks.listView')}" aria-pressed="${!isKanban && !isHistory && !isRoutines}">
+            <button type="button" class="segmented__item${isKanban || isHistory || isRoutines || isBoard ? '' : ' is-active'}" data-view="list"
+                    title="${t('tasks.listView')}" aria-label="${t('tasks.listView')}" aria-pressed="${!isKanban && !isHistory && !isRoutines && !isBoard}">
               <i data-lucide="list" class="icon-md" aria-hidden="true"></i>
               <span class="tasks-view-toggle__label">${t('tasks.listView')}</span>
             </button>
@@ -67,6 +68,11 @@ export function pageSkeleton({ isKanban, isHistory }: { isKanban: boolean; isHis
                     title="${t('tasks.routinesView')}" aria-label="${t('tasks.routinesView')}" aria-pressed="${isRoutines}">
               <i data-lucide="rotate-cw" class="icon-md" aria-hidden="true"></i>
               <span class="tasks-view-toggle__label">${t('tasks.routinesView')}</span>
+            </button>
+            <button type="button" class="segmented__item${isBoard ? ' is-active' : ''}" data-view="board"
+                    title="${t('tasks.boardView')}" aria-label="${t('tasks.boardView')}" aria-pressed="${isBoard}">
+              <i data-lucide="list-checks" class="icon-md" aria-hidden="true"></i>
+              <span class="tasks-view-toggle__label">${t('tasks.boardView')}</span>
             </button>
           </div>
           ${/* D2: der Ausloeser ist ein Kopf-Icon-Knopf, die Zahl aktiver Filter

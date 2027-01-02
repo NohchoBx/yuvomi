@@ -389,6 +389,7 @@ export const CASE_MESSAGES: ReasonMap<string> = new Map<string, string>([
   // Die Aufgabe, an die eine neue Teilaufgabe sollte, ist inzwischen weg; ein
   // Kommentar, der geaendert oder geloescht werden sollte, ebenso (#1909).
   ['tasks_parent_not_found', 'tasks.errorParentGone'],
+  ['tasks_checklist_changed', 'tasks.errorRoutineChanged'],
   ['task_template_not_found', 'tasks.errorTemplateGone'],
   ['task_template_too_large', 'tasks.errorTemplateTooLarge'],
   ['tasks_comment_not_found', 'tasks.errorCommentGone'],

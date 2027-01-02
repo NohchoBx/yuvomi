@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A board for routines, with points for every step.** Tasks has a fifth view: one column per person
+  with the steps of this morning or this evening, large enough for a wall tablet, their points and the
+  reward they save for. Every ticked step pays its points, and the finished list pays a bonus. An
+  administrator sets a routine up for several people at once under "Edit routines": time of day,
+  weekdays, steps with points, bonus. A paired tablet can tick steps and ask for a reward, taking a
+  tick back stays with a signed-in person. New: `GET` and `POST /api/v1/tasks/checklists`.
+
 ## [2.104.0] - 2026-12-29
 
 ### Added

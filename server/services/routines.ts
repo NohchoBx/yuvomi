@@ -176,7 +176,7 @@ function carryChecklist(d: Database, taskId: number, later: (date: string | null
  * row moves along silently (a dismissed one stays dismissed) and rings on the
  * next turn whose time is still to come. A time earlier today is only late.
  */
-function carryReminders(d: Database, taskId: number, days: number, today: string, now: Date): void {
+export function carryReminders(d: Database, taskId: number, days: number, today: string, now: Date): void {
   const zone = householdTimeZone(d);
   const rows = d.prepare("SELECT id, remind_at FROM reminders WHERE entity_type = 'task' AND entity_id = ?")
     .all(taskId) as { id: number; remind_at: string }[];
